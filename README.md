@@ -2,8 +2,8 @@
 
 macOS용 Micromouse 대회 시뮬레이터. 16×16 표준 미로에서 다양한 탐색 알고리즘이 목표(중앙 2×2)까지 경로를 찾는 과정을 실시간으로 시각화합니다.
 
-![mmiro 실행 화면](docs/screenshot.png)
 ![mmiro 실행 화면](docs/screenshot2.png)
+![mmiro 실행 화면](docs/scr2.png)
 ---
 
 ## 기능
