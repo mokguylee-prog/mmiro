@@ -16,7 +16,9 @@ struct ContentView: View {
                 showPath: vm.showPath,
                 showKnownWalls: vm.showKnownWalls,
                 showSensorRange: vm.showSensorRange,
-                showShortestPath: vm.showShortestPath
+                showShortestPath: vm.showShortestPath,
+                editMode: vm.editMode,
+                onToggleWall: { pos, dir in vm.toggleWall(at: pos, direction: dir) }
             )
             .background(Color.black)
             .padding(12)

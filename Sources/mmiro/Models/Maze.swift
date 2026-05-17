@@ -1,6 +1,6 @@
 import Foundation
 
-struct Maze {
+struct Maze: Codable {
     static let size = 16
 
     // cells[row][col], row 0 = 맨 위, row 15 = 맨 아래

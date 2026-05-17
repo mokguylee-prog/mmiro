@@ -12,6 +12,11 @@ struct MazeView: View {
     let showKnownWalls: Bool
     let showSensorRange: Bool
     let showShortestPath: Bool
+    let editMode: Bool
+    var onToggleWall: ((Position, Direction) -> Void)? = nil
+
+    // 드래그 중 이미 토글한 벽 추적 (중복 방지)
+    @State private var dragToggledWalls: Set<String> = []
 
     var body: some View {
         GeometryReader { geo in
@@ -29,6 +34,7 @@ struct MazeView: View {
                     drawShortestPath(ctx: ctx, cellSize: cellSize)
                 }
                 drawWalls(ctx: ctx, cellSize: cellSize)
+                if editMode { drawEditOverlay(ctx: ctx, cellSize: cellSize) }
                 drawMouse(ctx: ctx, mouse: mouse, color: .orange, cellSize: cellSize)
                 if let cm = comparisonMouse {
                     drawMouse(ctx: ctx, mouse: cm, color: .cyan, cellSize: cellSize)
@@ -36,8 +42,60 @@ struct MazeView: View {
                 if showFloodValues  { drawFloodOverlay(ctx: ctx, cellSize: cellSize) }
             }
             .frame(width: size, height: size)
+            .gesture(editMode ? editGesture(cellSize: cellSize) : nil)
         }
         .aspectRatio(1, contentMode: .fit)
+    }
+
+    // MARK: - 편집 제스처
+
+    private func editGesture(cellSize: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .onChanged { value in
+                if let (pos, dir) = wallAt(point: value.location, cellSize: cellSize) {
+                    let key = "\(pos.col),\(pos.row),\(dir)"
+                    if !dragToggledWalls.contains(key) {
+                        dragToggledWalls.insert(key)
+                        onToggleWall?(pos, dir)
+                    }
+                }
+            }
+            .onEnded { _ in dragToggledWalls.removeAll() }
+    }
+
+    // 클릭 좌표 → (셀 Position, 벽 Direction) 변환
+    // 셀을 대각선으로 4분할해 가장 가까운 벽 판별
+    private func wallAt(point: CGPoint, cellSize: CGFloat) -> (Position, Direction)? {
+        let col = Int(point.x / cellSize)
+        let row = Int(point.y / cellSize)
+        guard col >= 0, col < Maze.size, row >= 0, row < Maze.size else { return nil }
+
+        let localX = (point.x - CGFloat(col) * cellSize) / cellSize  // 0~1
+        let localY = (point.y - CGFloat(row) * cellSize) / cellSize  // 0~1
+
+        // 4개 삼각형: 대각선 기준으로 north/south/west/east 판별
+        let direction: Direction
+        if localY < localX && localY < 1 - localX {
+            direction = .north
+        } else if localY > localX && localY > 1 - localX {
+            direction = .south
+        } else if localX < localY && localX < 1 - localY {
+            direction = .west
+        } else {
+            direction = .east
+        }
+        return (Position(col: col, row: row), direction)
+    }
+
+    // MARK: - 편집 모드 오버레이 (반투명 격자 강조)
+
+    private func drawEditOverlay(ctx: GraphicsContext, cellSize: CGFloat) {
+        // 편집 중임을 알리는 연한 오렌지 테두리
+        let rect = CGRect(x: 0, y: 0,
+                          width: cellSize * CGFloat(Maze.size),
+                          height: cellSize * CGFloat(Maze.size))
+        ctx.stroke(Path(rect), with: .color(.orange.opacity(0.6)),
+                   style: StrokeStyle(lineWidth: 3))
     }
 
     // MARK: - 배경 (방문 셀)

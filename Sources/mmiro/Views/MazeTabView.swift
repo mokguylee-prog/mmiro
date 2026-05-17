@@ -10,6 +10,10 @@ struct MazeTabView: View {
                 Divider()
                 randomSection
                 Divider()
+                editSection
+                Divider()
+                saveLoadSection
+                Divider()
                 infoSection
                 Spacer()
             }
@@ -63,6 +67,56 @@ struct MazeTabView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+        }
+    }
+
+    // MARK: - 편집 모드
+
+    private var editSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("편집", systemImage: "pencil").font(.headline)
+            Toggle(isOn: $vm.editMode) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("편집 모드").font(.system(size: 13, weight: .medium))
+                    Text("클릭·드래그로 벽을 추가/제거")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .toggleStyle(.switch)
+            if vm.editMode {
+                Text("편집 중에는 시뮬레이션이 초기화됩니다")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+            }
+        }
+    }
+
+    // MARK: - 저장 / 불러오기
+
+    private var saveLoadSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("파일", systemImage: "folder").font(.headline)
+            HStack(spacing: 8) {
+                Button {
+                    vm.saveMaze()
+                } label: {
+                    Label("저장", systemImage: "square.and.arrow.down")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    vm.loadMaze()
+                } label: {
+                    Label("불러오기", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
+            Text("*.mmaze 형식으로 저장됩니다")
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
         }
     }
 

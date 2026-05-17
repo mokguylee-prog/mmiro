@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import AppKit
 
 enum SimState {
     case idle, running, paused, solved, stuck
@@ -12,6 +13,9 @@ class SimulationViewModel: ObservableObject {
     @Published var knownMaze: Maze
     @Published var selectedPreset: MazePreset = .empty
     @Published var selectedGenerator: GeneratorType = .recursiveBacktracker
+
+    // MARK: - 편집 모드
+    @Published var editMode: Bool = false
 
     // MARK: - 마우스 & 시뮬레이션
     @Published var mouse: Mouse
@@ -247,5 +251,77 @@ class SimulationViewModel: ObservableObject {
             start: maze.start,
             goals: maze.goals
         )
+    }
+
+    // MARK: - 편집
+
+    func toggleWall(at pos: Position, direction: Direction) {
+        guard pos.isValid(in: Maze.size) else { return }
+        guard !isBoundaryWall(pos: pos, direction: direction) else { return }
+
+        if actualMaze.hasWall(at: pos, direction: direction) {
+            actualMaze.cells[pos.row][pos.col].walls.remove(direction)
+            if let nb = actualMaze.neighbor(of: pos, direction: direction) {
+                actualMaze.cells[nb.row][nb.col].walls.remove(direction.opposite)
+            }
+        } else {
+            actualMaze.cells[pos.row][pos.col].walls.insert(direction)
+            if let nb = actualMaze.neighbor(of: pos, direction: direction) {
+                actualMaze.cells[nb.row][nb.col].walls.insert(direction.opposite)
+            }
+        }
+        // 편집 후 시뮬레이션 초기화
+        knownMaze = SimulationViewModel.makeEmptyKnown(from: actualMaze)
+        mouse = Mouse(start: actualMaze.start)
+        algorithm = selectedAlgorithmType.make()
+        simState = .idle
+        shortestPath = []
+        knownMaze.scanWalls(at: mouse.position, from: actualMaze)
+        algorithm.reset(maze: knownMaze, mouse: mouse)
+    }
+
+    private func isBoundaryWall(pos: Position, direction: Direction) -> Bool {
+        switch direction {
+        case .north: return pos.row == 0
+        case .south: return pos.row == Maze.size - 1
+        case .west:  return pos.col == 0
+        case .east:  return pos.col == Maze.size - 1
+        }
+    }
+
+    // MARK: - 저장 / 불러오기
+
+    func saveMaze() {
+        let panel = NSSavePanel()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd_HHmmss"
+        panel.title = "미로 저장"
+        panel.nameFieldStringValue = "maze_\(formatter.string(from: Date()))"
+        panel.allowedContentTypes = [.init(filenameExtension: "mmaze")!]
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try JSONEncoder().encode(actualMaze)
+            try data.write(to: url)
+        } catch {
+            print("저장 실패: \(error)")
+        }
+    }
+
+    func loadMaze() {
+        let panel = NSOpenPanel()
+        panel.title = "미로 불러오기"
+        panel.allowedContentTypes = [.init(filenameExtension: "mmaze")!]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            let maze = try JSONDecoder().decode(Maze.self, from: data)
+            timer?.cancel()
+            shortestPath = []
+            setupMaze(maze)
+        } catch {
+            print("불러오기 실패: \(error)")
+        }
     }
 }
