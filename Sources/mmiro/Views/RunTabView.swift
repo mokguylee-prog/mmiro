@@ -6,7 +6,7 @@ struct RunTabView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                playbackSection
+                speedSection
                 Divider()
                 displaySection
                 Divider()
@@ -17,37 +17,18 @@ struct RunTabView: View {
         }
     }
 
-    // MARK: - 재생 컨트롤
+    // MARK: - 속도
 
-    private var playbackSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("컨트롤", systemImage: "play.circle").font(.headline)
-            HStack(spacing: 10) {
-                Button { vm.reset() } label: {
-                    Image(systemName: "backward.end.fill")
-                }
-                .help("리셋")
-                .buttonStyle(.bordered)
-
-                Button { playPause() } label: {
-                    Image(systemName: vm.simState == .running ? "pause.fill" : "play.fill")
-                }
-                .help(vm.simState == .running ? "일시정지" : "재생")
-                .buttonStyle(.borderedProminent)
-
-                Button { vm.step() } label: {
-                    Image(systemName: "forward.end.fill")
-                }
-                .help("한 스텝")
-                .buttonStyle(.bordered)
-                .disabled(vm.simState == .running || vm.simState == .solved || vm.simState == .stuck)
+    private var speedSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("속도", systemImage: "speedometer").font(.headline)
+            HStack {
+                Text("step/s").font(.caption).foregroundColor(.secondary)
+                Spacer()
+                Text(String(format: "%.1f", vm.speed))
+                    .font(.system(size: 13, weight: .medium, design: .monospaced))
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("속도: \(String(format: "%.1f", vm.speed)) step/s")
-                    .font(.caption).foregroundColor(.secondary)
-                Slider(value: $vm.speed, in: 0.5...30) { _ in vm.updateSpeed() }
-            }
+            Slider(value: $vm.speed, in: 0.5...30) { _ in vm.updateSpeed() }
         }
     }
 
@@ -78,7 +59,6 @@ struct RunTabView: View {
             Label("통계", systemImage: "chart.bar").font(.headline)
 
             if vm.comparisonMode {
-                // 비교 모드: 헤더
                 HStack {
                     Text("").frame(width: 60, alignment: .leading)
                     Spacer()
@@ -96,8 +76,8 @@ struct RunTabView: View {
                            v1: "\(vm.visitedCount)",
                            v2: "\(vm.comparisonVisitedCount)")
             } else {
-                statRow(label: "스텝",     value: "\(vm.mouse.stepCount)")
-                statRow(label: "방문 셀",  value: "\(vm.visitedCount) / 256")
+                statRow(label: "스텝",    value: "\(vm.mouse.stepCount)")
+                statRow(label: "방문 셀", value: "\(vm.visitedCount) / 256")
             }
             statRow(label: "상태", value: stateLabel)
 
@@ -138,13 +118,5 @@ struct RunTabView: View {
 
     private func shortName(_ type: AlgorithmType) -> String {
         String(type.rawValue.prefix(8))
-    }
-
-    private func playPause() {
-        switch vm.simState {
-        case .running:          vm.pause()
-        case .solved, .stuck:   vm.reset(); vm.play()
-        default:                vm.play()
-        }
     }
 }
